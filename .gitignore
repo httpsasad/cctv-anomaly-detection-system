@@ -1,0 +1,53 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Virtual environment
+venv/
+.venv/
+env/
+ENV/
+
+# Node & Frontend build output
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+**/build/
+
+# Heavy model files & generated media / databases
+*.pt
+*.onnx
+*.engine
+*.bin
+*.mp4
+*.avi
+*.mkv
+*.mov
+*.db
+*.sqlite
+*.sqlite3
+
+# Data directory runtime files (keep zones.json)
+surveillance_platform/data/*.db
+surveillance_platform/data/*.mp4
+surveillance_platform/data/snapshots/
+surveillance_platform/data/uploads/
+data/*.db
+data/*.mp4
+data/snapshots/
+data/uploads/
+
+# Environment / local settings / IDEs
+.env
+.env.local
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

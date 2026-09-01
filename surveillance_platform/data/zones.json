@@ -1,0 +1,26 @@
+[
+  {
+    "name": "restricted_gate",
+    "polygon": [
+      [
+        209,
+        90
+      ],
+      [
+        453,
+        90
+      ],
+      [
+        305,
+        318
+      ]
+    ],
+    "restricted": true,
+    "loiter_threshold_s": 8.0,
+    "color": [
+      0,
+      0,
+      220
+    ]
+  }
+]

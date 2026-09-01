@@ -1,0 +1,61 @@
+version: "3.9"
+
+# ================================================================
+# SentinelAI — Docker Compose
+# Run with: docker-compose up --build
+# ================================================================
+
+services:
+
+  # ── FastAPI Backend ──────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: sentinel_backend
+    env_file: .env
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data          # snapshots + SQLite DB persist here
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Pipeline Runner ──────────────────────────────────────────
+  pipeline:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend    # same image, different command
+    container_name: sentinel_pipeline
+    env_file: .env
+    environment:
+      - BACKEND_URL=http://backend:8000
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: >
+      python -m pipeline.runner
+        --source /app/data/sample_video.mp4
+        --max-frames 0
+    restart: unless-stopped
+
+  # ── React Frontend (served via Nginx) ───────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/Dockerfile.frontend
+    container_name: sentinel_frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  sentinel_data:

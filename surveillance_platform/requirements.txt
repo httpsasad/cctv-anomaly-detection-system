@@ -1,0 +1,23 @@
+# =============================================================
+# SentinelAI — Python requirements
+# =============================================================
+
+# Core computer vision
+ultralytics>=8.0.0,<9.0.0      # YOLOv8 + ByteTrack
+opencv-python>=4.8.0,<5.0.0    # frame capture & annotation
+numpy>=1.24.0,<3.0.0
+
+# PyTorch (CPU-only default; swap for GPU build if needed)
+# torch>=2.0.0  # already installed; listed for reference
+
+# Backend
+fastapi>=0.110.0,<1.0.0
+uvicorn[standard]>=0.29.0,<1.0.0
+pydantic>=2.0.0,<3.0.0
+python-multipart>=0.0.9         # for future file uploads
+
+# HTTP client (pipeline → backend)
+requests>=2.31.0,<3.0.0
+
+# Utilities
+python-dotenv>=1.0.0            # .env loading
