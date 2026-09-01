@@ -1,176 +1,92 @@
-# SentinelAI — AI-Powered Video Surveillance & Anomaly Detection Platform
+# SentinelAI — AI-Powered Live CCTV Video Surveillance & Anomaly Detection Platform
 
-> Real-time person detection, persistent object tracking, zone-based anomaly detection, WebSocket alerts, and a live analytics dashboard.
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-green.svg)
+![React](https://img.shields.io/badge/React-18-blue)
+![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-orange)
+![Docker](https://img.shields.io/badge/Docker-Ready-blue)
+![License](https://img.shields.io/badge/License-MIT-brightgreen)
 
----
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                          SentinelAI Pipeline                        │
-│                                                                     │
-│  Video Source                                                       │
-│  (file / webcam / RTSP)                                             │
-│       │                                                             │
-│       ▼                                                             │
-│  ┌─────────────┐    ┌──────────────────┐    ┌──────────────────┐   │
-│  │  YOLOv8n    │───▶│  ByteTrack       │───▶│  Anomaly Engine  │   │
-│  │  Detection  │    │  (persist IDs)   │    │  Rule Engine     │   │
-│  └─────────────┘    └──────────────────┘    └────────┬─────────┘   │
-│                                                      │             │
-│                              ┌───────────────────────┘             │
-│                              ▼                                     │
-│                    ┌─────────────────────┐                         │
-│                    │  Alert Dispatcher   │                         │
-│                    │  POST /pipeline/event│                         │
-│                    └──────────┬──────────┘                         │
-│                               │                                     │
-│              ┌────────────────┼────────────────┐                   │
-│              ▼                ▼                ▼                   │
-│      ┌──────────────┐  ┌───────────┐  ┌───────────────┐           │
-│      │ SQLite DB    │  │ WebSocket │  │  MJPEG Buffer │           │
-│      │ (incidents)  │  │ /ws/alerts│  │ /stream/feed  │           │
-│      └──────────────┘  └─────┬─────┘  └───────┬───────┘           │
-│                               │                │                   │
-│                               ▼                ▼                   │
-│                      ┌─────────────────────────────┐               │
-│                      │     React Dashboard          │               │
-│                      │  ┌──────────┐ ┌──────────┐  │               │
-│                      │  │Live Feed │ │Incident  │  │               │
-│                      │  │ (MJPEG)  │ │  Feed    │  │               │
-│                      │  └──────────┘ └──────────┘  │               │
-│                      │  ┌──────────────────────┐   │               │
-│                      │  │  Analytics Chart     │   │               │
-│                      │  └──────────────────────┘   │               │
-│                      └─────────────────────────────┘               │
-└─────────────────────────────────────────────────────────────────────┘
-```
+> An enterprise-grade, real-time CCTV video surveillance and anomaly detection system featuring **YOLOv8** object detection, **ByteTrack** multi-object tracking, custom polygon zone rule engines (intrusion & loitering), WebSocket instant alert streaming, live MJPEG feeds, and an interactive **React + Vite** dashboard.
 
 ---
 
-## Tech Stack
+## 📸 Key Features
 
-| Layer | Technology | Notes |
-|---|---|---|
-| Detection | YOLOv8n (Ultralytics) | CPU default; swap for GPU with `DEVICE=cuda` |
-| Tracking | ByteTrack (built into Ultralytics) | `persist=True`, swappable for DeepSORT |
-| Anomaly | Rule-based engine | Zone polygons + time thresholds |
-| Backend | FastAPI + Uvicorn | REST + WebSocket + MJPEG |
-| Database | **SQLite** | Zero-infrastructure; PostgreSQL-ready (change conn string) |
-| Frontend | React (Vite) + Recharts | Live feed, incident feed, analytics |
-| Container | Docker + docker-compose | One-command startup |
-
-> **Why SQLite?** The environment has Python 3.14 available but no PostgreSQL server running. SQLite requires zero infrastructure and the schema is identical — migrating to PostgreSQL only requires changing the connection string and installing `psycopg2`.
+- 🎯 **Real-time Object Detection**: Integrated with **YOLOv8** (Ultralytics) for high-accuracy person and object detection with configurable confidence thresholds.
+- 🆔 **Persistent Object Tracking**: Implements **ByteTrack** to maintain persistent object IDs across video frames even during brief occlusions.
+- 🚨 **Zone Anomaly Engine**:
+  - **Intrusion Detection**: Triggers immediate alerts when tracked targets enter defined restricted polygon zones.
+  - **Loitering Detection**: Monitors targets remaining inside designated zones longer than a configurable time threshold (`loiter_threshold_s`).
+- ⚡ **Real-Time Alert Dispatcher**: Broadcasts alerts instantaneously over low-latency **WebSockets** (`/ws/alerts`) to all connected dashboard instances.
+- 📹 **MJPEG Video Streaming**: Live annotated video stream broadcast directly via high-performance FastAPI `/stream/feed` endpoint.
+- 📊 **Analytics & Incident Management**:
+  - Store incident logs with timestamps, snapshots, and target metadata in **SQLite** (PostgreSQL-compatible).
+  - Hourly event trend analysis and interactive summary charts using **Recharts**.
+  - One-click **CSV Report Export** (`/incidents/export/csv`).
+- 🎛️ **Dashboard Pipeline Control**: Start, stop, or upload video files directly from the React UI to run real-time inference seamlessly.
+- 🐳 **Docker Containerized**: Fully containerized using `docker-compose` for single-command deployment.
 
 ---
 
-## Quick Start (local, no Docker)
+## 🏗️ System Architecture
 
-### 1. Install dependencies
-
-```bash
-cd surveillance_platform
-pip install -r requirements.txt
 ```
-
-### 2. Generate the test video
-
-```bash
-python scripts/generate_test_video.py
-# → data/sample_video.mp4
-```
-
-### 3. Run Stage 1 — Detection only (verify it works)
-
-```bash
-python scripts/test_stage1_detection.py
-# → data/stage1_output.mp4  (annotated with bounding boxes)
-```
-
-### 4. Start the backend
-
-```bash
-uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-### 5. Start the pipeline
-
-```bash
-python -m pipeline.runner --source data/sample_video.mp4 --max-frames 0
-# For webcam:
-python -m pipeline.runner --source 0 --display
-```
-
-### 6. Start the frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-# Open http://localhost:5173
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│                             SentinelAI Platform Pipeline                          │
+│                                                                                  │
+│   Video Source (Webcam / File / RTSP Stream)                                     │
+│         │                                                                        │
+│         ▼                                                                        │
+│   ┌─────────────┐    ┌─────────────────────┐    ┌───────────────────────────┐    │
+│   │   YOLOv8    │───▶│      ByteTrack      │───▶│      Anomaly Engine       │    │
+│   │ Detection   │    │  Persistent Tracking│    │ (Intrusion & Loitering)   │    │
+│   └─────────────┘    └─────────────────────┘    └─────────────┬─────────────┘    │
+│                                                               │                  │
+│                                           ┌───────────────────┘                  │
+│                                           ▼                                      │
+│                               ┌──────────────────────┐                           │
+│                               │   Alert Dispatcher   │                           │
+│                               │ POST /pipeline/event │                           │
+│                               └───────────┬──────────┘                           │
+│                                           │                                      │
+│                  ┌────────────────────────┼────────────────────────┐             │
+│                  ▼                        ▼                        ▼             │
+│          ┌──────────────┐         ┌──────────────┐        ┌─────────────────┐    │
+│          │  SQLite DB   │         │  WebSocket   │        │  MJPEG Buffer   │    │
+│          │ (Incidents)  │         │  /ws/alerts  │        │  /stream/feed   │    │
+│          └──────────────┘         └───────┬──────┘        └────────┬────────┘    │
+│                                           │                        │             │
+│                                           ▼                        ▼             │
+│                                  ┌─────────────────────────────────────┐         │
+│                                  │      React + Vite Dashboard         │         │
+│                                  │  ┌───────────────┐ ┌─────────────┐  │         │
+│                                  │  │ MJPEG Feed    │ │ Live Alerts │  │         │
+│                                  │  └───────────────┘ └─────────────┘  │         │
+│                                  │  ┌───────────────────────────────┐  │         │
+│                                  │  │ Analytics & Telemetry Charts  │  │         │
+│                                  │  └───────────────────────────────┘  │         │
+│                                  └─────────────────────────────────────┘         │
+└──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Docker (full stack)
-
-```bash
-# Copy env file
-cp .env.example .env
-
-# Build & run everything
-docker-compose up --build
-
-# Dashboard: http://localhost:5173
-# API docs:  http://localhost:8000/docs
-```
-
----
-
-## API Reference
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/` | Health check |
-| GET | `/incidents` | List incidents (filters: `event_type`, `since`, `until`, `limit`) |
-| GET | `/analytics/hourly` | Hourly event counts (param: `hours`) |
-| POST | `/pipeline/event` | Ingest an anomaly event from the pipeline |
-| POST | `/stream/frame` | Pipeline uploads annotated frame (base64 JPEG) |
-| GET | `/stream/feed` | MJPEG stream for dashboard |
-| WS | `/ws/alerts` | Real-time WebSocket alert stream |
-
----
-
-## Zone Configuration
-
-Edit `pipeline/runner.py` → `_default_zones()` to define your zones:
-
-```python
-Zone(
-    name="restricted_area",
-    polygon=[(100, 50), (400, 50), (400, 300), (100, 300)],
-    restricted=True,           # triggers INTRUSION on first entry
-    loiter_threshold_s=8.0,    # triggers LOITERING after 8 seconds
-    color=(0, 0, 220),
-)
-```
-
----
-
-## Project Structure
+## 📁 Project Structure
 
 ```
 surveillance_platform/
 ├── detection/          # YOLOv8 detector wrapper
 │   └── detector.py
-├── tracking/           # ByteTrack tracker wrapper + trails
-│   └── tracker.py
-├── anomaly/            # Rule-based anomaly engine
-│   └── engine.py
-├── pipeline/           # Main processing loop
+├── tracking/           # ByteTrack tracker wrapper + trajectory stats
+│   ├── tracker.py
+│   └── track_stats.py
+├── anomaly/            # Rule-based anomaly engine & zone manager
+│   ├── engine.py
+│   └── zone_manager.py
+├── pipeline/           # Main video processing loop
 │   └── runner.py
-├── backend/            # FastAPI app
+├── backend/            # FastAPI REST & WebSocket app
 │   ├── main.py
 │   ├── database.py
 │   └── alert_dispatcher.py
@@ -178,11 +94,16 @@ surveillance_platform/
 │   └── src/
 │       ├── App.jsx
 │       └── index.css
-├── scripts/            # Test & utility scripts
+├── scripts/            # Utility and testing scripts
 │   ├── generate_test_video.py
-│   └── test_stage1_detection.py
-├── docker/             # Dockerfiles
-├── data/               # Created at runtime (DB, snapshots, videos)
+│   ├── generate_realistic_video.py
+│   ├── test_stage1_detection.py
+│   ├── test_stage2_tracking.py
+│   └── test_stage3_anomaly.py
+├── tests/              # PyTest test cases
+│   └── test_all.py
+├── docker/             # Container Dockerfiles
+├── data/               # Created at runtime (DB, snapshots, videos, zones.json)
 ├── docker-compose.yml
 ├── requirements.txt
 └── .env.example
@@ -190,24 +111,100 @@ surveillance_platform/
 
 ---
 
-## How It Works
+## 🚀 Quick Start Guide
 
-1. **Detection** — Each video frame is passed to YOLOv8n which returns bounding boxes with class labels and confidence scores.
+### Option 1: Local Setup (Without Docker)
 
-2. **Tracking** — ByteTrack assigns a persistent integer ID to each detection across frames by matching bounding-box IoU and motion predictions. IDs survive brief occlusions.
+#### 1. Install Backend Dependencies
+```bash
+cd surveillance_platform
+pip install -r requirements.txt
+```
 
-3. **Anomaly Engine** — For each frame, the engine checks whether any tracked object's centre pixel falls inside a registered zone polygon (`cv2.pointPolygonTest`). On first entry into a restricted zone → `INTRUSION`. After `loiter_threshold_s` continuous seconds in any zone → `LOITERING`.
+#### 2. Install Frontend Dependencies
+```bash
+cd frontend
+npm install
+cd ..
+```
 
-4. **Alert & Log** — The pipeline POSTs each event to FastAPI (`/pipeline/event`), which saves it to SQLite and broadcasts it over the WebSocket channel (`/ws/alerts`).
+#### 3. Generate Test Video & Run Pipeline Tests
+```bash
+# Generate synthetic surveillance video with objects
+python scripts/generate_test_video.py
 
-5. **Dashboard** — React subscribes to the WebSocket for live events, polls `/incidents` and `/analytics/hourly` every 15 seconds, and renders the MJPEG feed from `/stream/feed`.
+# Run Stage 1 (Detection test output -> data/stage1_output.mp4)
+python scripts/test_stage1_detection.py
+
+# Run Stage 2 (Tracking test output -> data/stage2_output.mp4)
+python scripts/test_stage2_tracking.py
+
+# Run Stage 3 (Anomaly engine test output -> data/stage3_output.mp4)
+python scripts/test_stage3_anomaly.py
+```
+
+#### 4. Start Backend Server
+```bash
+python backend/main.py
+# Server running at http://localhost:8000
+```
+
+#### 5. Start React Dashboard
+```bash
+cd frontend
+npm run dev
+# Dashboard running at http://localhost:5173
+```
+
+#### 6. Start Pipeline
+```bash
+# Process video file:
+python -m pipeline.runner --source data/sample_video.mp4 --max-frames 0
+
+# Or process webcam feed:
+python -m pipeline.runner --source 0 --display
+```
 
 ---
 
-## Extending the System
+### Option 2: Docker Setup (Full Stack Deployment)
 
-- **Swap tracker** — Replace `ObjectTracker` with a DeepSORT wrapper; expose the same `track(frame) → List[TrackedObject]` interface.
-- **ML anomaly** — Subclass `AnomalyEngine` and override `evaluate()` with a learned classifier.
-- **Multiple cameras** — Run one `PipelineRunner` per camera with unique `SOURCE_ID`; all post to the same backend.
-- **PostgreSQL** — Change `IncidentDB` connection string; install `psycopg2-binary`.
-- **Re-ID across cameras** — Stub is architecturally ready; a full implementation would need a Re-ID feature extractor (e.g., OSNet) to match appearance embeddings across camera feeds.
+```bash
+# Copy env file
+cp .env.example .env
+
+# Build & run containers
+docker-compose up --build
+```
+
+- **Dashboard UI**: [http://localhost:5173](http://localhost:5173)
+- **API Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+---
+
+## 🔌 API Reference Table
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/` | Health check & system status |
+| `GET` | `/pipeline/status` | Current processing status & telemetry |
+| `POST` | `/pipeline/start` | Start pipeline on a video source or webcam |
+| `POST` | `/pipeline/stop` | Terminate running background pipeline process |
+| `POST` | `/pipeline/upload` | Upload video file & auto-trigger pipeline |
+| `GET` | `/incidents` | Fetch recorded anomaly incidents (filterable) |
+| `DELETE`| `/incidents/{id}` | Remove specific incident log |
+| `GET` | `/incidents/export/csv` | Download CSV analytics report |
+| `GET` | `/analytics/hourly` | Fetch hourly event histogram metrics |
+| `GET` | `/analytics/summary` | Get aggregated system incident metrics |
+| `GET` | `/zones` | Retrieve all configured detection zones |
+| `POST` | `/zones` | Register new detection zone |
+| `DELETE`| `/zones/{name}` | Remove zone configuration |
+| `POST` | `/stream/frame` | Ingest frame from pipeline runner |
+| `GET` | `/stream/feed` | Live MJPEG video stream feed |
+| `WS` | `/ws/alerts` | Real-time alert broadcast channel |
+
+---
+
+## 📜 License
+
+Distributed under the MIT License.
