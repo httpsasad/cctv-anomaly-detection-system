@@ -11,6 +11,22 @@
 
 ---
 
+## Screenshots
+
+> Captured locally with a synthetic demo frame and demo incidents posted through the app's own ingestion APIs — the YOLO/ByteTrack pipeline was not running and no real camera was used.
+
+![SentinelAI dashboard](screenshots/dashboard.png)
+*Dashboard with synthetic demo frame, incident counters and events-per-hour chart.*
+
+![Zone configuration](screenshots/zone-editor.png)
+*Zone editor with the configured restricted_gate zone and incident feed.*
+
+![Video source](screenshots/video-source.png)
+*Video source / camera connection modal (upload, live camera, preset videos).*
+
+![API documentation](screenshots/api-docs.png)
+*FastAPI Swagger documentation for the surveillance platform backend.*
+
 ## 📸 Key Features
 
 - 🎯 **Real-time Object Detection**: Integrated with **YOLOv8** (Ultralytics) for high-accuracy person and object detection with configurable confidence thresholds.
